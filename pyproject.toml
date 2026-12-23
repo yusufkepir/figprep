@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "figprep"
+version = "0.1.0"
+description = "Open-source academic journal figure preflight checker, colorblind simulator, multi-panel composer, and millimeter-exact 300/600 DPI TIFF/PNG formatter (Nature, Elsevier, IEEE, ACS, Springer, Science)."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Yusuf Kepir", email = "yusufkepir@hotmail.com" }]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pillow>=10.0",
+]
+keywords = [
+    "academic-publishing",
+    "scientific-figures",
+    "dpi",
+    "tiff",
+    "colorblind",
+    "nature",
+    "elsevier",
+    "ieee",
+    "cli",
+]
+
+[project.urls]
+Homepage = "https://yusufkepir.github.io/figprep/"
+Repository = "https://github.com/yusufkepir/figprep"
+Issues = "https://github.com/yusufkepir/figprep/issues"
+
+[project.scripts]
+figprep = "figprep.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["figprep*"]

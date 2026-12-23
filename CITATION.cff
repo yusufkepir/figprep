@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use figprep to prepare manuscript figures, please cite it as below."
+title: "figprep: Journal Figure Preflight, Colorblind Simulator & Publication Formatter"
+version: "0.1.0"
+date-released: "2026-12-23"
+license: MIT
+authors:
+  - family-names: "Kepir"
+    given-names: "Yusuf"
+repository-code: "https://github.com/yusufkepir/figprep"
+keywords:
+  - scientific figures
+  - academic publishing
+  - colorblind accessibility
+  - DPI
+  - TIFF

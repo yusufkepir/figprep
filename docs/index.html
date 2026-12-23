@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>figprep — Journal Figure Preflight, Colorblind Simulator &amp; Formatter</title>
+  <style>
+    :root { --bg:#07111e; --panel:#0d1b2d; --border:rgba(56,189,248,0.24); --text:#e2eef8; --muted:#8da5bc; --cyan:#38bdf8; --emerald:#10b981; --amber:#f59e0b; --rose:#f43f5e; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; display:flex; flex-direction:column; }
+    header { padding:14px 22px; background:#091525; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+    header h1 { font-size:18px; color:var(--cyan); letter-spacing:0.06em; }
+    header p { font-size:12px; color:var(--muted); }
+    .pill { font-size:11.5px; padding:5px 10px; border-radius:999px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.45); color:#6ee7b7; font-weight:700; }
+    main { flex:1; display:grid; grid-template-columns:300px 1fr 310px; gap:0; }
+    @media (max-width:980px) { main { grid-template-columns:1fr; } }
+    aside { background:var(--panel); padding:16px; border-right:1px solid var(--border); }
+    aside.right { border-right:none; border-left:1px solid var(--border); }
+    .kicker { font-size:10.5px; font-weight:800; letter-spacing:0.1em; color:var(--cyan); text-transform:uppercase; margin-bottom:8px; }
+    .group { margin-bottom:16px; }
+    select, button { width:100%; padding:9px 11px; border-radius:7px; border:1px solid var(--border); background:#11223a; color:var(--text); font-size:13px; font-weight:600; cursor:pointer; }
+    button.primary { background:linear-gradient(135deg,#0284c7,#0ea5e9); border-color:#38bdf8; color:#fff; font-weight:800; }
+    button.secondary { background:rgba(16,185,129,0.15); border-color:var(--emerald); color:#d1fae5; }
+    button:hover { filter:brightness(1.1); }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .seg { background:#0f1f34; color:var(--muted); font-size:12px; padding:8px; }
+    .seg.active { background:rgba(56,189,248,0.18); border-color:var(--cyan); color:#fff; }
+    .stage { padding:18px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:12px; background:#050d18; overflow:auto; }
+    .dropzone { width:100%; max-width:780px; border:2px dashed var(--border); border-radius:10px; padding:16px; text-align:center; background:#091525; cursor:pointer; }
+    .dropzone:hover { border-color:var(--cyan); }
+    #preview-canvas { max-width:100%; max-height:540px; border-radius:8px; background:#fff; box-shadow:0 12px 36px rgba(0,0,0,0.55); }
+    .check-card { padding:10px 12px; border-radius:8px; background:#102036; border-left:3px solid var(--emerald); margin-bottom:8px; font-size:12px; line-height:1.45; }
+    .check-card.WARN { border-left-color:var(--amber); }
+    .check-card.FAIL { border-left-color:var(--rose); }
+    .check-card strong { display:block; margin-bottom:2px; font-size:12.5px; }
+    .meta-box { padding:10px 12px; border-radius:8px; background:#0e1d31; font-family:Consolas,monospace; font-size:11.5px; color:#cbd5e1; line-height:1.6; margin-bottom:14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>FIGPREP — Journal Figure Preflight &amp; Formatter</h1>
+      <p>Nature · Elsevier · IEEE · ACS · Springer · Science — Millimeter Width, DPI &amp; Colorblind Checker</p>
+    </div>
+    <span class="pill">🔒 100% Browser-Only · Zero Server Upload</span>
+  </header>
+
+  <main>
+    <aside>
+      <div class="group">
+        <div class="kicker">1. Load Figure</div>
+        <button id="btn-sample" class="secondary" style="margin-bottom:8px;">📊 Load Sample Science Plot</button>
+        <input id="file-input" type="file" accept="image/*" style="display:none;" />
+        <button id="btn-upload">📁 Upload PNG / JPG / WebP</button>
+      </div>
+
+      <div class="group">
+        <div class="kicker">2. Target Journal</div>
+        <select id="sel-journal">
+          <option value="nature">Nature Portfolio (89 / 183 mm)</option>
+          <option value="elsevier">Elsevier / ScienceDirect (90 / 190 mm)</option>
+          <option value="ieee">IEEE Transactions (88.9 / 181.9 mm)</option>
+          <option value="acs">ACS Publications (82.5 / 177.8 mm)</option>
+          <option value="springer">Springer Nature (84 / 174 mm)</option>
+          <option value="science">Science / AAAS (55 / 120 mm)</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <div class="kicker">3. Column Layout &amp; Target DPI</div>
+        <div class="row" style="margin-bottom:8px;">
+          <button class="seg active" data-layout="single">Single Column</button>
+          <button class="seg" data-layout="double">Double Column</button>
+        </div>
+        <div class="row">
+          <button class="seg" data-dpi="300">300 DPI</button>
+          <button class="seg active" data-dpi="600">600 DPI</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="kicker">4. Colorblind &amp; Print Simulator</div>
+        <select id="sel-cvd">
+          <option value="normal">Normal Vision</option>
+          <option value="deuteranopia">Deuteranopia (Red-Green)</option>
+          <option value="protanopia">Protanopia (Red-Blind)</option>
+          <option value="tritanopia">Tritanopia (Blue-Yellow)</option>
+          <option value="grayscale">Grayscale Print Check</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <button id="btn-export" class="primary">⬇ Export Journal-Sized PNG</button>
+        <p style="font-size:11px; color:#8da5bc; margin-top:8px; line-height:1.45;">
+          Need LZW 600-DPI TIFF or A/B/C/D multi-panel grids? Install the Python CLI:
+          <code style="color:#7dd3fc;">pip install figprep</code>
+        </p>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div id="dropzone" class="dropzone">
+        <strong>Drop a figure image here</strong> or click <em>Load Sample Science Plot</em> on the left to test instantly.
+      </div>
+      <canvas id="preview-canvas" width="900" height="520"></canvas>
+    </section>
+
+    <aside class="right">
+      <div class="kicker">TARGET SPECIFICATION</div>
+      <div id="meta-box" class="meta-box"></div>
+
+      <div class="kicker">PREFLIGHT AUDIT</div>
+      <div id="checks-box"></div>
+    </aside>
+  </main>
+
+  <script>
+    const JOURNALS = {
+      nature:   { name: 'Nature Portfolio', single: 89.0, double: 183.0, maxH: 247, minPhoto: 300, minLine: 600 },
+      elsevier: { name: 'Elsevier (ScienceDirect)', single: 90.0, double: 190.0, maxH: 240, minPhoto: 300, minLine: 500 },
+      ieee:     { name: 'IEEE Transactions', single: 88.9, double: 181.9, maxH: 228.6, minPhoto: 300, minLine: 600 },
+      acs:      { name: 'ACS Publications', single: 82.5, double: 177.8, maxH: 240, minPhoto: 300, minLine: 600 },
+      springer: { name: 'Springer Nature', single: 84.0, double: 174.0, maxH: 234, minPhoto: 300, minLine: 600 },
+      science:  { name: 'Science (AAAS)', single: 55.0, double: 120.0, maxH: 225, minPhoto: 300, minLine: 600 }
+    };
+
+    const CVD = {
+      deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+      protanopia:   [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+      tritanopia:   [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]]
+    };
+
+    const state = { journal: 'nature', layout: 'single', dpi: 600, cvd: 'normal', img: null, fileName: 'sample_science_plot.png' };
+    const canvas = document.getElementById('preview-canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    function makeSampleSciencePlot() {
+      const c = document.createElement('canvas');
+      c.width = 1800; c.height = 1050;
+      const g = c.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+      g.strokeStyle = '#cbd5e1'; g.lineWidth = 2;
+      for (let i = 1; i <= 5; i++) {
+        g.beginPath(); g.moveTo(170, 120 + i * 155); g.lineTo(1680, 120 + i * 155); g.stroke();
+      }
+      g.strokeStyle = '#0f172a'; g.lineWidth = 4;
+      g.strokeRect(170, 120, 1510, 775);
+
+      const drawCurve = (col, amp, phase) => {
+        g.strokeStyle = col; g.lineWidth = 6; g.beginPath();
+        for (let x = 0; x <= 100; x++) {
+          const px = 170 + (x / 100) * 1510;
+          const v = Math.sin((x / 100) * Math.PI) * amp * (1 + 0.12 * Math.sin(x * 0.4 + phase));
+          const py = 895 - v * 650;
+          if (x === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.stroke();
+      };
+      drawCurve('#dc2626', 0.92, 0.2); // Red curve (tests deuteranopia!)
+      drawCurve('#16a34a', 0.74, 1.5); // Green curve (tests red-green confusion!)
+      drawCurve('#2563eb', 0.56, 2.7); // Blue curve
+
+      g.fillStyle = '#0f172a'; g.font = 'bold 42px Segoe UI, sans-serif';
+      g.fillText('Sample Experimental Curve (Red vs Green Colorblind Test)', 240, 78);
+      g.font = '32px Segoe UI, sans-serif';
+      g.fillText('Strain / Time (normalized)', 740, 985);
+      g.fillStyle = '#dc2626'; g.fillText('— Composite A (Red)', 1240, 210);
+      g.fillStyle = '#16a34a'; g.fillText('— Composite B (Green)', 1240, 265);
+      g.fillStyle = '#2563eb'; g.fillText('— Neat Matrix (Blue)', 1240, 320);
+
+      const img = new Image();
+      img.onload = () => { state.img = img; state.fileName = 'sample_science_plot.png'; render(); };
+      img.src = c.toDataURL('image/png');
+    }
+
+    function render() {
+      if (!state.img) return;
+      const w = state.img.naturalWidth || state.img.width;
+      const h = state.img.naturalHeight || state.img.height;
+      const scale = Math.min(920 / w, 540 / h, 1);
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(state.img, 0, 0, canvas.width, canvas.height);
+
+      if (state.cvd !== 'normal') {
+        const idata = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = idata.data;
+        if (state.cvd === 'grayscale') {
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+            d[i] = d[i + 1] = d[i + 2] = lum;
+          }
+        } else {
+          const M = CVD[state.cvd];
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            d[i]     = Math.max(0, Math.min(255, M[0][0]*r + M[0][1]*g + M[0][2]*b));
+            d[i + 1] = Math.max(0, Math.min(255, M[1][0]*r + M[1][1]*g + M[1][2]*b));
+            d[i + 2] = Math.max(0, Math.min(255, M[2][0]*r + M[2][1]*g + M[2][2]*b));
+          }
+        }
+        ctx.putImageData(idata, 0, 0);
+      }
+
+      const j = JOURNALS[state.journal];
+      const targetMm = state.layout === 'single' ? j.single : j.double;
+      const reqPx300 = Math.round((targetMm / 25.4) * 300);
+      const outW = Math.round((targetMm / 25.4) * state.dpi);
+      const outH = Math.round(outW * (h / w));
+      const outHmm = (outH / state.dpi) * 25.4;
+
+      document.getElementById('meta-box').innerHTML =
+        `File: ${state.fileName}<br>` +
+        `Source: ${w} × ${h} px<br>` +
+        `Target: ${targetMm} mm (${state.layout}-col)<br>` +
+        `Export: ${outW} × ${outH} px @ ${state.dpi} DPI<br>` +
+        `Print Height: ${outHmm.toFixed(1)} mm (max ${j.maxH} mm)`;
+
+      const checks = [
+        {
+          s: w >= reqPx300 ? 'PASS' : 'FAIL',
+          t: 'Source Pixel Resolution',
+          d: w >= reqPx300
+            ? `${w} px satisfies ${j.name} ${state.layout}-column minimum (${reqPx300} px @ 300 DPI).`
+            : `${w} px is below ${reqPx300} px needed for crisp 300 DPI print at ${targetMm} mm.`
+        },
+        {
+          s: outHmm <= j.maxH ? 'PASS' : 'WARN',
+          t: 'Journal Height Limit',
+          d: outHmm <= j.maxH ? `${outHmm.toFixed(1)} mm fits within ${j.maxH} mm page height.` : `${outHmm.toFixed(1)} mm exceeds ${j.maxH} mm.`
+        },
+        {
+          s: state.cvd === 'normal' ? 'WARN' : 'PASS',
+          t: 'Colorblind Accessibility',
+          d: state.cvd === 'normal'
+            ? 'Switch the CVD dropdown to Deuteranopia & Grayscale to confirm curves stay distinguishable.'
+            : `Currently inspecting ${state.cvd} view — verify labels & line styles remain distinct.`
+        }
+      ];
+
+      document.getElementById('checks-box').innerHTML = checks.map(c =>
+        `<div class="check-card ${c.s}"><strong>[${c.s}] ${c.t}</strong>${c.d}</div>`
+      ).join('');
+    }
+
+    function loadFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => { state.img = img; state.fileName = file.name; render(); };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('btn-sample').onclick = makeSampleSciencePlot;
+    document.getElementById('btn-upload').onclick = () => document.getElementById('file-input').click();
+    document.getElementById('dropzone').onclick = () => document.getElementById('file-input').click();
+    document.getElementById('file-input').onchange = (e) => loadFile(e.target.files[0]);
+    document.getElementById('dropzone').ondragover = (e) => e.preventDefault();
+    document.getElementById('dropzone').ondrop = (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); };
+
+    document.getElementById('sel-journal').onchange = (e) => { state.journal = e.target.value; render(); };
+    document.getElementById('sel-cvd').onchange = (e) => { state.cvd = e.target.value; render(); };
+
+    document.querySelectorAll('.seg[data-layout]').forEach(b => b.onclick = () => {
+      state.layout = b.dataset.layout;
+      document.querySelectorAll('.seg[data-layout]').forEach(x => x.classList.toggle('active', x === b));
+      render();
+    });
+    document.querySelectorAll('.seg[data-dpi]').forEach(b => b.onclick = () => {
+      state.dpi = Number(b.dataset.dpi);
+      document.querySelectorAll('.seg[data-dpi]').forEach(x => x.classList.toggle('active', x === b));
+      render();
+    });
+
+    document.getElementById('btn-export').onclick = () => {
+      if (!state.img) return;
+      const j = JOURNALS[state.journal];
+      const targetMm = state.layout === 'single' ? j.single : j.double;
+      const outW = Math.round((targetMm / 25.4) * state.dpi);
+      const outH = Math.round(outW * ((state.img.naturalHeight || state.img.height) / (state.img.naturalWidth || state.img.width)));
+      const exp = document.createElement('canvas');
+      exp.width = outW; exp.height = outH;
+      const ectx = exp.getContext('2d');
+      ectx.fillStyle = '#ffffff';
+      ectx.fillRect(0, 0, outW, outH);
+      ectx.drawImage(state.img, 0, 0, outW, outH);
+      const a = document.createElement('a');
+      a.download = `${state.fileName.replace(/\.[^.]+$/, '')}_${state.journal}_${state.layout}_${state.dpi}dpi.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    };
+
+    makeSampleSciencePlot();
+  </script>
+</body>
+</html>
