@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yusufkepir.github.io/figprep/sitemap.xml
